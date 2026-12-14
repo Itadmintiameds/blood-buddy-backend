@@ -1,5 +1,8 @@
 package bloodbuddy.backend.service;
 
+import bloodbuddy.backend.common.PagedResponse;
+import bloodbuddy.backend.dto.common.LocationOptionsResponse;
+import bloodbuddy.backend.dto.master.HospitalFilterRequest;
 import bloodbuddy.backend.dto.master.HospitalRequest;
 import bloodbuddy.backend.dto.master.HospitalResponse;
 import bloodbuddy.backend.entity.masters.Hospital;
@@ -7,12 +10,16 @@ import bloodbuddy.backend.exception.BadRequestException;
 import bloodbuddy.backend.exception.ConflictException;
 import bloodbuddy.backend.exception.ResourceNotFoundException;
 import bloodbuddy.backend.mapper.HospitalMapper;
+import bloodbuddy.backend.repository.BloodRequestRepository;
 import bloodbuddy.backend.repository.HospitalRepository;
+import bloodbuddy.backend.repository.specification.HospitalSpecifications;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
-import java.util.List;
 
 /**
  * Superadmin management of the hospitals offered on the recipient blood request form, and the
@@ -22,16 +29,31 @@ import java.util.List;
 public class HospitalService {
 
     private final HospitalRepository hospitalRepository;
+    private final BloodRequestRepository bloodRequestRepository;
 
-    public HospitalService(HospitalRepository hospitalRepository) {
+    public HospitalService(HospitalRepository hospitalRepository, BloodRequestRepository bloodRequestRepository) {
         this.hospitalRepository = hospitalRepository;
+        this.bloodRequestRepository = bloodRequestRepository;
     }
 
+    /** One page of hospitals matching the filters, by name unless the request sorts otherwise. */
     @Transactional(readOnly = true)
-    public List<HospitalResponse> listAll() {
-        return hospitalRepository.findAllByOrderByHospitalNameAsc().stream()
-                .map(HospitalMapper::toResponse)
-                .toList();
+    public PagedResponse<HospitalResponse> list(HospitalFilterRequest filter, Pageable pageable) {
+        Pageable sorted = pageable.getSort().isSorted()
+                ? pageable
+                : PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), Sort.by("hospitalName"));
+        return PagedResponse.fromPage(
+                hospitalRepository.findAll(HospitalSpecifications.withFilters(filter), sorted)
+                        .map(HospitalMapper::toResponse));
+    }
+
+    /** Distinct hospital cities and districts, for the listing's filter dropdowns. */
+    @Transactional(readOnly = true)
+    public LocationOptionsResponse getLocationOptions() {
+        return LocationOptionsResponse.builder()
+                .cities(hospitalRepository.findDistinctCities())
+                .districts(hospitalRepository.findDistinctDistricts())
+                .build();
     }
 
     @Transactional
@@ -59,6 +81,21 @@ public class HospitalService {
         hospital.setModifiedAt(LocalDateTime.now());
         hospital.setModifiedBy(actor);
         return HospitalMapper.toResponse(hospital);
+    }
+
+    /**
+     * Deletes a hospital no blood request uses. One that is in use is refused so those requests keep
+     * their hospital; deactivating it removes it from the forms instead.
+     */
+    @Transactional
+    public void delete(Long hospitalId) {
+        Hospital hospital = hospitalRepository.findById(hospitalId)
+                .orElseThrow(() -> new ResourceNotFoundException("Hospital not found: " + hospitalId));
+        if (bloodRequestRepository.existsByHospital_HospitalId(hospitalId)) {
+            throw new ConflictException(hospital.getHospitalName()
+                    + " is linked to blood requests and cannot be deleted; deactivate it instead");
+        }
+        hospitalRepository.delete(hospital);
     }
 
     /**

@@ -180,7 +180,7 @@ class OwnBloodBankHospitalTest {
         return new AdminBloodRequestService(bloodRequestRepository, bloodRequestCentreRepository,
                 bloodRequestDonationRepository, bloodDonorDetailsRepository, bloodGroupRepository,
                 bloodComponentsRepository, matchingService, prescriptionService,
-                new HospitalService(hospitalRepository));
+                new HospitalService(hospitalRepository, bloodRequestRepository));
     }
 
     // Open request whose matching inputs equal update(), so only the hospital differs.
@@ -210,7 +210,7 @@ class OwnBloodBankHospitalTest {
     private BloodRequestService requestService() {
         return new BloodRequestService(bloodRequestRepository, bloodGroupRepository,
                 bloodComponentsRepository, matchingService, consentService, prescriptionService,
-                new HospitalService(hospitalRepository));
+                new HospitalService(hospitalRepository, bloodRequestRepository));
     }
 
     private void stageSubmission() {

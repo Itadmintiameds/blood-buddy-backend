@@ -24,6 +24,8 @@ public interface BloodRequestRepository extends JpaRepository<BloodRequest, Long
     @EntityGraph(attributePaths = {"bloodGroup", "bloodComponent"})
     Page<BloodRequest> findAll(Pageable pageable);
 
+    boolean existsByHospital_HospitalId(Long hospitalId);
+
     @Query("SELECT DISTINCT r.city FROM BloodRequest r WHERE r.city IS NOT NULL AND r.city <> '' ORDER BY r.city")
     List<String> findDistinctCities();
 

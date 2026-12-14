@@ -40,7 +40,7 @@ public class MasterDataSeeder implements CommandLineRunner {
             new BloodComponentSeed("Cryoprecipitate", 365));
 
     // Hospitals that only use blood from their own blood bank: requests for them are never sent
-    // blood centre details. Superadmin manages further hospitals via /hospitals.
+    // blood centre details. Seeded once; superadmin manages hospitals via /hospitals after that.
     private static final List<HospitalSeed> HOSPITALS = List.of(
             new HospitalSeed("JSS Hospital, Mysore",
                     "Mahathma Gandhi Road, Ramachandra Agrahara", "570004"),
@@ -67,7 +67,10 @@ public class MasterDataSeeder implements CommandLineRunner {
     public void run(String... args) {
         BLOOD_GROUPS.forEach(this::seedGroup);
         BLOOD_COMPONENTS.forEach(this::seedComponent);
-        HOSPITALS.forEach(this::seedHospital);
+        // Only into an empty table: hospitals a superadmin later renames or deletes stay that way.
+        if (hospitalRepository.count() == 0) {
+            HOSPITALS.forEach(this::seedHospital);
+        }
     }
 
     private void seedGroup(String name) {
@@ -93,11 +96,7 @@ public class MasterDataSeeder implements CommandLineRunner {
         log.info("Seeded blood component {}", seed.name());
     }
 
-    // Only inserts missing hospitals, so a superadmin's later edits are never overwritten.
     private void seedHospital(HospitalSeed seed) {
-        if (hospitalRepository.existsByHospitalNameIgnoreCase(seed.name())) {
-            return;
-        }
         Hospital hospital = new Hospital();
         hospital.setHospitalName(seed.name());
         hospital.setAddress(seed.address());
