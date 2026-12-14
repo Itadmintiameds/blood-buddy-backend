@@ -51,7 +51,11 @@ public final class BloodRequestMapper {
                 .closedUnits(request.getClosedUnits())
                 // .dob(request.getDob())
                 .age(request.getAge())
+                .hospitalId(request.getHospital() != null ? request.getHospital().getHospitalId() : null)
                 .hospitalName(request.getHospitalName())
+                .hospitalAcceptsExternalBlood(request.getHospital() != null
+                        ? request.getHospital().getAcceptsExternalBlood()
+                        : null)
                 .address(request.getAddress())
                 .city(request.getCity())
                 .district(request.getDistrict())

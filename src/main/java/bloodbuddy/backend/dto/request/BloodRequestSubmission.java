@@ -36,6 +36,10 @@ public class BloodRequestSubmission {
     // private LocalDate dob;
     private Integer age;
 
+    // A hospital from /public/masters/hospitals; omit it and send hospitalName for an unlisted hospital.
+    @Positive(message = "hospitalId must be greater than zero")
+    private Long hospitalId;
+
     @Size(max = 255, message = "hospitalName must be at most 255 characters")
     private String hospitalName;
 

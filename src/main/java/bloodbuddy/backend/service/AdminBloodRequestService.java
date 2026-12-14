@@ -17,6 +17,7 @@ import bloodbuddy.backend.entity.BloodRequestDonation;
 import bloodbuddy.backend.entity.BloodRequestStatus;
 import bloodbuddy.backend.entity.masters.BloodComponents;
 import bloodbuddy.backend.entity.masters.BloodGroup;
+import bloodbuddy.backend.entity.masters.Hospital;
 import bloodbuddy.backend.exception.BadRequestException;
 import bloodbuddy.backend.exception.ResourceNotFoundException;
 import bloodbuddy.backend.mapper.BloodCentreMapper;
@@ -51,6 +52,7 @@ public class AdminBloodRequestService {
     private final BloodComponentsRepository bloodComponentsRepository;
     private final MatchingService matchingService;
     private final PrescriptionService prescriptionService;
+    private final HospitalService hospitalService;
 
     public AdminBloodRequestService(BloodRequestRepository bloodRequestRepository,
                                     BloodRequestCentreRepository bloodRequestCentreRepository,
@@ -59,7 +61,8 @@ public class AdminBloodRequestService {
                                     BloodGroupRepository bloodGroupRepository,
                                     BloodComponentsRepository bloodComponentsRepository,
                                     MatchingService matchingService,
-                                    PrescriptionService prescriptionService) {
+                                    PrescriptionService prescriptionService,
+                                    HospitalService hospitalService) {
         this.bloodRequestRepository = bloodRequestRepository;
         this.bloodRequestCentreRepository = bloodRequestCentreRepository;
         this.bloodRequestDonationRepository = bloodRequestDonationRepository;
@@ -68,6 +71,7 @@ public class AdminBloodRequestService {
         this.bloodComponentsRepository = bloodComponentsRepository;
         this.matchingService = matchingService;
         this.prescriptionService = prescriptionService;
+        this.hospitalService = hospitalService;
     }
 
     @Transactional(readOnly = true)
@@ -186,9 +190,12 @@ public class AdminBloodRequestService {
                 .orElseThrow(() -> new ResourceNotFoundException("Blood group not found: " + update.getBloodGroupId()));
         BloodComponents bloodComponent = bloodComponentsRepository.findById(update.getBloodComponentId())
                 .orElseThrow(() -> new ResourceNotFoundException("Blood component not found: " + update.getBloodComponentId()));
+        Hospital hospital = hospitalService.findSelectable(update.getHospitalId(), request.getHospital());
 
+        // A hospital change can switch the request into or out of own-blood-bank (no centres) handling.
         boolean matchingInputsChanged =
-                !Objects.equals(request.getBloodGroup().getBloodGroupId(), bloodGroup.getBloodGroupId())
+                !Objects.equals(hospitalId(request.getHospital()), hospitalId(hospital))
+                        || !Objects.equals(request.getBloodGroup().getBloodGroupId(), bloodGroup.getBloodGroupId())
                         || !Objects.equals(request.getBloodComponent().getBloodComponentId(),
                                 bloodComponent.getBloodComponentId())
                         || !Objects.equals(request.getPincode(), update.getPincode())
@@ -201,7 +208,8 @@ public class AdminBloodRequestService {
         request.setMobileNumber(update.getMobileNumber());
         request.setRequiredUnits(update.getRequiredUnits());
         request.setAge(update.getAge());
-        request.setHospitalName(update.getHospitalName());
+        request.setHospital(hospital);
+        request.setHospitalName(hospital != null ? hospital.getHospitalName() : update.getHospitalName());
         request.setAddress(update.getAddress());
         request.setCity(update.getCity());
         request.setDistrict(update.getDistrict());
@@ -331,5 +339,9 @@ public class AdminBloodRequestService {
     private BloodRequest requireRequest(Long bloodRequestId) {
         return bloodRequestRepository.findById(bloodRequestId)
                 .orElseThrow(() -> new ResourceNotFoundException("Blood request not found: " + bloodRequestId));
+    }
+
+    private static Long hospitalId(Hospital hospital) {
+        return hospital != null ? hospital.getHospitalId() : null;
     }
 }

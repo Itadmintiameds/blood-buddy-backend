@@ -2,8 +2,10 @@ package bloodbuddy.backend.bootstrap;
 
 import bloodbuddy.backend.entity.masters.BloodComponents;
 import bloodbuddy.backend.entity.masters.BloodGroup;
+import bloodbuddy.backend.entity.masters.Hospital;
 import bloodbuddy.backend.repository.BloodComponentsRepository;
 import bloodbuddy.backend.repository.BloodGroupRepository;
+import bloodbuddy.backend.repository.HospitalRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.CommandLineRunner;
@@ -11,6 +13,7 @@ import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 /**
@@ -36,13 +39,27 @@ public class MasterDataSeeder implements CommandLineRunner {
             new BloodComponentSeed("Whole Blood", 35),
             new BloodComponentSeed("Cryoprecipitate", 365));
 
+    // Hospitals that only use blood from their own blood bank: requests for them are never sent
+    // blood centre details. Superadmin manages further hospitals via /hospitals.
+    private static final List<HospitalSeed> HOSPITALS = List.of(
+            new HospitalSeed("JSS Hospital, Mysore",
+                    "Mahathma Gandhi Road, Ramachandra Agrahara", "570004"),
+            new HospitalSeed("Apollo BGS Hospitals, Mysuru",
+                    "Adichunchanagiri Road, Kuvempu Nagara", "570023"),
+            new HospitalSeed("Sri Jayadeva Institute of Cardiovascular Sciences and Research, Mysuru",
+                    "8JVH+3W6, Kumbarakoppal, Vijay Nagar, Gokulam 3rd Stage, Mahadeshwara Badavane Layout",
+                    "570016"));
+
     private final BloodGroupRepository bloodGroupRepository;
     private final BloodComponentsRepository bloodComponentsRepository;
+    private final HospitalRepository hospitalRepository;
 
     public MasterDataSeeder(BloodGroupRepository bloodGroupRepository,
-                            BloodComponentsRepository bloodComponentsRepository) {
+                            BloodComponentsRepository bloodComponentsRepository,
+                            HospitalRepository hospitalRepository) {
         this.bloodGroupRepository = bloodGroupRepository;
         this.bloodComponentsRepository = bloodComponentsRepository;
+        this.hospitalRepository = hospitalRepository;
     }
 
     @Override
@@ -50,6 +67,7 @@ public class MasterDataSeeder implements CommandLineRunner {
     public void run(String... args) {
         BLOOD_GROUPS.forEach(this::seedGroup);
         BLOOD_COMPONENTS.forEach(this::seedComponent);
+        HOSPITALS.forEach(this::seedHospital);
     }
 
     private void seedGroup(String name) {
@@ -73,6 +91,28 @@ public class MasterDataSeeder implements CommandLineRunner {
         component.setIsActive(true);
         bloodComponentsRepository.save(component);
         log.info("Seeded blood component {}", seed.name());
+    }
+
+    // Only inserts missing hospitals, so a superadmin's later edits are never overwritten.
+    private void seedHospital(HospitalSeed seed) {
+        if (hospitalRepository.existsByHospitalNameIgnoreCase(seed.name())) {
+            return;
+        }
+        Hospital hospital = new Hospital();
+        hospital.setHospitalName(seed.name());
+        hospital.setAddress(seed.address());
+        hospital.setCity("Mysuru");
+        hospital.setDistrict("Mysuru");
+        hospital.setPincode(seed.pincode());
+        hospital.setAcceptsExternalBlood(false);
+        hospital.setIsActive(true);
+        hospital.setCreatedAt(LocalDateTime.now());
+        hospital.setCreatedBy("SYSTEM");
+        hospitalRepository.save(hospital);
+        log.info("Seeded hospital {}", seed.name());
+    }
+
+    private record HospitalSeed(String name, String address, String pincode) {
     }
 
     private record BloodComponentSeed(String name, Integer shelfLifeDays) {

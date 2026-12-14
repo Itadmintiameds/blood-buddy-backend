@@ -37,6 +37,10 @@ public class BloodRequestUpdateRequest {
     @Positive(message = "age must be greater than zero")
     private Integer age;
 
+    // A listed hospital; omit it (and send hospitalName) for an unlisted one, which unlinks any listed hospital.
+    @Positive(message = "hospitalId must be greater than zero")
+    private Long hospitalId;
+
     @Size(max = 255, message = "hospitalName must be at most 255 characters")
     private String hospitalName;
 

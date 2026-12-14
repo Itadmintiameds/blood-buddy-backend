@@ -3,6 +3,7 @@ package bloodbuddy.backend.controller;
 import bloodbuddy.backend.common.ApiResponse;
 import bloodbuddy.backend.dto.master.BloodComponentResponse;
 import bloodbuddy.backend.dto.master.BloodGroupResponse;
+import bloodbuddy.backend.dto.master.HospitalResponse;
 import bloodbuddy.backend.dto.master.RoleResponse;
 import bloodbuddy.backend.service.MasterService;
 import org.springframework.http.ResponseEntity;
@@ -31,6 +32,11 @@ public class MasterController {
     @GetMapping("/blood-components")
     public ResponseEntity<ApiResponse<List<BloodComponentResponse>>> bloodComponents() {
         return ResponseEntity.ok(ApiResponse.success("Blood components fetched", masterService.getBloodComponents()));
+    }
+
+    @GetMapping("/hospitals")
+    public ResponseEntity<ApiResponse<List<HospitalResponse>>> hospitals() {
+        return ResponseEntity.ok(ApiResponse.success("Hospitals fetched", masterService.getHospitals()));
     }
 
     @GetMapping("/roles")

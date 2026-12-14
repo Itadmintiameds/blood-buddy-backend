@@ -2,6 +2,7 @@ package bloodbuddy.backend.entity;
 
 import bloodbuddy.backend.entity.masters.BloodComponents;
 import bloodbuddy.backend.entity.masters.BloodGroup;
+import bloodbuddy.backend.entity.masters.Hospital;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
@@ -72,6 +73,12 @@ public class BloodRequest {
 
     @Column(name = "age")
     private Integer age;
+
+    // Set when the recipient picked a listed hospital; null for a typed-in ("other") hospital.
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "hospital_id")
+    @JsonIgnore
+    private Hospital hospital;
 
     @Column(name = "hospital_name")
     private String hospitalName;

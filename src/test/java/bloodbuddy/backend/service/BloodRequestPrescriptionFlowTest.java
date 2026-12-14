@@ -61,6 +61,8 @@ class BloodRequestPrescriptionFlowTest {
     private BloodRequestDonationRepository bloodRequestDonationRepository;
     @Mock
     private BloodDonorDetailsRepository bloodDonorDetailsRepository;
+    @Mock
+    private HospitalService hospitalService;
 
     @Test
     void submitAttachesPrescriptionsToRequestAndKeepsThemBeforeNotifying() {
@@ -111,7 +113,7 @@ class BloodRequestPrescriptionFlowTest {
         AdminBloodRequestService adminService = new AdminBloodRequestService(
                 bloodRequestRepository, bloodRequestCentreRepository, bloodRequestDonationRepository,
                 bloodDonorDetailsRepository, bloodGroupRepository, bloodComponentsRepository,
-                matchingService, prescriptionService);
+                matchingService, prescriptionService, hospitalService);
 
         BloodRequest request = new BloodRequest();
         request.setBloodRequestId(101L);
@@ -142,7 +144,8 @@ class BloodRequestPrescriptionFlowTest {
 
     private BloodRequestService requestService() {
         return new BloodRequestService(bloodRequestRepository, bloodGroupRepository,
-                bloodComponentsRepository, matchingService, consentService, prescriptionService);
+                bloodComponentsRepository, matchingService, consentService, prescriptionService,
+                hospitalService);
     }
 
     private BloodRequestPrescription stageSubmission() {

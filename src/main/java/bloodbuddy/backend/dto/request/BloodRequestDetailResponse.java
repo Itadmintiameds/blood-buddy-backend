@@ -26,7 +26,10 @@ public class BloodRequestDetailResponse {
     private final Long closedUnits;
     // private final LocalDate dob;
     private final Integer age;
+    private final Long hospitalId;
     private final String hospitalName;
+    // False when the hospital only uses its own blood bank; null for an unlisted hospital.
+    private final Boolean hospitalAcceptsExternalBlood;
     private final String address;
     private final String city;
     private final String district;

@@ -38,9 +38,15 @@ public class MatchingService {
      * Finds centres near the recipient that stock the requested group + component, writes one
      * detail row per matched centre plus a single notification, and hands off to the (deferred)
      * message sender. Returns the number of matched centres; zero means admin donor outreach.
+     * Requests for a hospital that only uses its own blood bank are never matched, so the
+     * recipient is not sent centre details that hospital would not accept.
      */
     @Transactional
     public int matchAndNotify(BloodRequest request) {
+        if (request.getHospital() != null && request.getHospital().usesOwnBloodBankOnly()) {
+            return 0;
+        }
+
         List<Inventory> matches = inventoryRepository.findMatchingStock(
                 request.getBloodGroup().getBloodGroupId(),
                 request.getBloodComponent().getBloodComponentId(),

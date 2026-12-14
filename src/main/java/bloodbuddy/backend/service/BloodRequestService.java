@@ -8,6 +8,7 @@ import bloodbuddy.backend.entity.BloodRequestStatus;
 import bloodbuddy.backend.entity.ConsentForm;
 import bloodbuddy.backend.entity.masters.BloodComponents;
 import bloodbuddy.backend.entity.masters.BloodGroup;
+import bloodbuddy.backend.entity.masters.Hospital;
 import bloodbuddy.backend.enums.ConsentType;
 import bloodbuddy.backend.exception.ConflictException;
 import bloodbuddy.backend.exception.ResourceNotFoundException;
@@ -30,19 +31,22 @@ public class BloodRequestService {
     private final MatchingService matchingService;
     private final ConsentService consentService;
     private final PrescriptionService prescriptionService;
+    private final HospitalService hospitalService;
 
     public BloodRequestService(BloodRequestRepository bloodRequestRepository,
                                BloodGroupRepository bloodGroupRepository,
                                BloodComponentsRepository bloodComponentsRepository,
                                MatchingService matchingService,
                                ConsentService consentService,
-                               PrescriptionService prescriptionService) {
+                               PrescriptionService prescriptionService,
+                               HospitalService hospitalService) {
         this.bloodRequestRepository = bloodRequestRepository;
         this.bloodGroupRepository = bloodGroupRepository;
         this.bloodComponentsRepository = bloodComponentsRepository;
         this.matchingService = matchingService;
         this.consentService = consentService;
         this.prescriptionService = prescriptionService;
+        this.hospitalService = hospitalService;
     }
 
     @Transactional
@@ -52,6 +56,8 @@ public class BloodRequestService {
                 .orElseThrow(() -> new ResourceNotFoundException("Blood group not found: " + submission.getBloodGroupId()));
         BloodComponents bloodComponent = bloodComponentsRepository.findById(submission.getBloodComponentId())
                 .orElseThrow(() -> new ResourceNotFoundException("Blood component not found: " + submission.getBloodComponentId()));
+
+        Hospital hospital = hospitalService.findSelectable(submission.getHospitalId(), null);
 
         // Checked against S3 before anything is saved.
         List<BloodRequestPrescription> prescriptions = prescriptionService.checkUploaded(submission.getPrescriptionKeys());
@@ -65,7 +71,9 @@ public class BloodRequestService {
         request.setRequiredUnits(submission.getRequiredUnits());
         // request.setDob(submission.getDob());
         request.setAge(submission.getAge());
-        request.setHospitalName(submission.getHospitalName());
+        request.setHospital(hospital);
+        // A listed hospital's own name wins over whatever text was sent with it.
+        request.setHospitalName(hospital != null ? hospital.getHospitalName() : submission.getHospitalName());
         request.setAddress(submission.getAddress());
         request.setCity(submission.getCity());
         request.setDistrict(submission.getDistrict());
@@ -97,14 +105,21 @@ public class BloodRequestService {
                 ? BloodRequestStatus.CENTRES_FOUND
                 : BloodRequestStatus.NO_CENTRES_FOUND);
 
-        String message = matchedCentres > 0
-                ? "Request matched with " + matchedCentres + " blood centre(s); they are being notified"
-                : "No centre matched; our team will arrange donor outreach";
+        boolean ownBloodBankOnly = hospital != null && hospital.usesOwnBloodBankOnly();
+        String message;
+        if (matchedCentres > 0) {
+            message = "Request matched with " + matchedCentres + " blood centre(s); they are being notified";
+        } else if (ownBloodBankOnly) {
+            message = hospital.getHospitalName() + " uses its own blood bank; our team will arrange donors";
+        } else {
+            message = "No centre matched; our team will arrange donor outreach";
+        }
 
         return BloodRequestResponse.builder()
                 .bloodRequestId(request.getBloodRequestId())
                 .matched(matchedCentres > 0)
                 .matchedCentreCount(matchedCentres)
+                .hospitalUsesOwnBloodBank(ownBloodBankOnly)
                 .status(request.getStatus())
                 .message(message)
                 .build();
