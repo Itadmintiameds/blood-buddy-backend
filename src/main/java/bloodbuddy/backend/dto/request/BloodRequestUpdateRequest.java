@@ -3,6 +3,7 @@ package bloodbuddy.backend.dto.request;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.Size;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -16,9 +17,11 @@ import lombok.Setter;
 public class BloodRequestUpdateRequest {
 
     @NotBlank(message = "recipientName is required")
+    @Size(max = 255, message = "recipientName must be at most 255 characters")
     private String recipientName;
 
     @NotBlank(message = "mobileNumber is required")
+    @Size(max = 255, message = "mobileNumber must be at most 255 characters")
     private String mobileNumber;
 
     @NotNull(message = "bloodGroupId is required")
@@ -34,15 +37,20 @@ public class BloodRequestUpdateRequest {
     @Positive(message = "age must be greater than zero")
     private Integer age;
 
+    @Size(max = 255, message = "hospitalName must be at most 255 characters")
     private String hospitalName;
 
+    @Size(max = 255, message = "address must be at most 255 characters")
     private String address;
 
     @NotBlank(message = "city is required")
+    @Size(max = 255, message = "city must be at most 255 characters")
     private String city;
 
     @NotBlank(message = "district is required")
+    @Size(max = 255, message = "district must be at most 255 characters")
     private String district;
 
+    @Size(max = 255, message = "pincode must be at most 255 characters")
     private String pincode;
 }

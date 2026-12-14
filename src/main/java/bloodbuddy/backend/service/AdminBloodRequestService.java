@@ -9,6 +9,7 @@ import bloodbuddy.backend.dto.request.BloodRequestFilterRequest;
 import bloodbuddy.backend.dto.request.BloodRequestStatsResponse;
 import bloodbuddy.backend.dto.request.BloodRequestSummaryResponse;
 import bloodbuddy.backend.dto.request.BloodRequestUpdateRequest;
+import bloodbuddy.backend.dto.request.PrescriptionResponse;
 import bloodbuddy.backend.entity.BloodDonorDetails;
 import bloodbuddy.backend.entity.BloodRequest;
 import bloodbuddy.backend.entity.BloodRequestCentre;
@@ -49,6 +50,7 @@ public class AdminBloodRequestService {
     private final BloodGroupRepository bloodGroupRepository;
     private final BloodComponentsRepository bloodComponentsRepository;
     private final MatchingService matchingService;
+    private final PrescriptionService prescriptionService;
 
     public AdminBloodRequestService(BloodRequestRepository bloodRequestRepository,
                                     BloodRequestCentreRepository bloodRequestCentreRepository,
@@ -56,7 +58,8 @@ public class AdminBloodRequestService {
                                     BloodDonorDetailsRepository bloodDonorDetailsRepository,
                                     BloodGroupRepository bloodGroupRepository,
                                     BloodComponentsRepository bloodComponentsRepository,
-                                    MatchingService matchingService) {
+                                    MatchingService matchingService,
+                                    PrescriptionService prescriptionService) {
         this.bloodRequestRepository = bloodRequestRepository;
         this.bloodRequestCentreRepository = bloodRequestCentreRepository;
         this.bloodRequestDonationRepository = bloodRequestDonationRepository;
@@ -64,6 +67,7 @@ public class AdminBloodRequestService {
         this.bloodGroupRepository = bloodGroupRepository;
         this.bloodComponentsRepository = bloodComponentsRepository;
         this.matchingService = matchingService;
+        this.prescriptionService = prescriptionService;
     }
 
     @Transactional(readOnly = true)
@@ -267,8 +271,9 @@ public class AdminBloodRequestService {
                 .toList();
 
         List<DonorResponse> donorCandidates = resolveDonorCandidates(request);
+        List<PrescriptionResponse> prescriptions = prescriptionService.view(request);
 
-        return BloodRequestMapper.toDetailResponse(request, matchedCentres, donatedBy, donorCandidates);
+        return BloodRequestMapper.toDetailResponse(request, matchedCentres, donatedBy, donorCandidates, prescriptions);
     }
 
     /**

@@ -96,6 +96,10 @@
         {
           "name": "AWS_SECRET_KEY",
           "valueFrom": "arn:aws:secretsmanager:ap-south-1:977098986605:secret:blood-buddy-test-0DC4iq:AWS_SECRET_KEY::"
+        },
+        {
+          "name": "AWS_BUCKET_NAME",
+          "valueFrom": "arn:aws:secretsmanager:ap-south-1:977098986605:secret:blood-buddy-test-0DC4iq:AWS_BUCKET_NAME::"
         }
       ],
       "ulimits": [],

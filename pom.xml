@@ -47,6 +47,11 @@
 			<groupId>software.amazon.awssdk</groupId>
 			<artifactId>socialmessaging</artifactId>
 		</dependency>
+		<!-- AWS S3: presigned uploads/downloads for recipient prescriptions. -->
+		<dependency>
+			<groupId>software.amazon.awssdk</groupId>
+			<artifactId>s3</artifactId>
+		</dependency>
 		<!-- Jackson databind for building the WhatsApp message payload. -->
 		<dependency>
 			<groupId>org.springframework.boot</groupId>

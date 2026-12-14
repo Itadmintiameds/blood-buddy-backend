@@ -4,6 +4,7 @@ import bloodbuddy.backend.dto.centre.BloodCentreResponse;
 import bloodbuddy.backend.dto.donor.DonorResponse;
 import bloodbuddy.backend.dto.request.BloodRequestDetailResponse;
 import bloodbuddy.backend.dto.request.BloodRequestSummaryResponse;
+import bloodbuddy.backend.dto.request.PrescriptionResponse;
 import bloodbuddy.backend.entity.BloodRequest;
 
 import java.util.List;
@@ -32,11 +33,12 @@ public final class BloodRequestMapper {
                 .build();
     }
 
-    /** Full superadmin view: recipient details, matched centres, donations, and donor candidates. */
+    /** Full superadmin view: recipient details, matched centres, donations, donor candidates, and prescriptions. */
     public static BloodRequestDetailResponse toDetailResponse(BloodRequest request,
                                                               List<BloodCentreResponse> matchedCentres,
                                                               List<DonorResponse> donatedBy,
-                                                              List<DonorResponse> donorCandidates) {
+                                                              List<DonorResponse> donorCandidates,
+                                                              List<PrescriptionResponse> prescriptions) {
         return BloodRequestDetailResponse.builder()
                 .bloodRequestId(request.getBloodRequestId())
                 .recipientName(request.getRecipientName())
@@ -60,6 +62,7 @@ public final class BloodRequestMapper {
                 .matchedCentres(matchedCentres)
                 .donatedBy(donatedBy)
                 .donorCandidates(donorCandidates)
+                .prescriptions(prescriptions)
                 .build();
     }
 }

@@ -38,4 +38,5 @@ public class BloodRequestDetailResponse {
     private final List<BloodCentreResponse> matchedCentres;
     private final List<DonorResponse> donatedBy;
     private final List<DonorResponse> donorCandidates;
+    private final List<PrescriptionResponse> prescriptions;
 }
